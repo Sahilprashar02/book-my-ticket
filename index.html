@@ -353,12 +353,13 @@
 
                 seats.forEach(seat => {
                     const el = document.createElement('div');
-                    el.className = `seat ${seat.isbooked ? 'occupied' : ''}`;
-                    el.innerText = seat.id;
-                    if (!seat.isbooked) {
+                    const isBooked = seat.status === 'booked';
+                    el.className = `seat ${isBooked ? 'occupied' : ''}`;
+                    el.innerText = seat.seat_number || seat.id;
+                    if (!isBooked) {
                         el.onclick = () => selectSeat(seat.id, el);
                     } else {
-                        el.title = `Booked by ${seat.name || 'User ' + seat.user_id}`;
+                        el.title = `Booked`;
                     }
                     grid.appendChild(el);
                 });

@@ -8,7 +8,9 @@ import dotenv from "dotenv";
 import swaggerUi from "swagger-ui-express";
 import swaggerJsdoc from "swagger-jsdoc";
 import { query, getClient } from "./db.mjs";
-import { auth } from "./auth.mjs";
+import { auth } from "./middleware/auth.mjs";
+import { logger } from "./middleware/logger.mjs";
+import { errorHandler } from "./middleware/errorHandler.mjs";
 
 dotenv.config();
 
@@ -18,6 +20,7 @@ const port = process.env.PORT || 8080;
 
 app.use(cors());
 app.use(express.json());
+app.use(logger); // custom request logger
 app.use(express.static(__dirname));
 
 // --- SWAGGER ---
@@ -41,7 +44,7 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocs));
  *     summary: Register a new user
  *     tags: [Auth]
  */
-app.post("/register", async (req, res) => {
+app.post("/register", async (req, res, next) => {
     try {
         const { username, password } = req.body;
         if (!username || !password) return res.status(400).json({ error: "Missing fields" });
@@ -49,7 +52,7 @@ app.post("/register", async (req, res) => {
         const result = await query("INSERT INTO users (username, password) VALUES ($1, $2) RETURNING id, username", [username, hashedPassword]);
         res.status(201).json(result.rows[0]);
     } catch (ex) {
-        res.status(400).json({ error: "User already exists or error occurred" });
+        next(ex);
     }
 });
 
@@ -60,14 +63,18 @@ app.post("/register", async (req, res) => {
  *     summary: Login user
  *     tags: [Auth]
  */
-app.post("/login", async (req, res) => {
-    const { username, password } = req.body;
-    const result = await query("SELECT * FROM users WHERE username = $1", [username]);
-    if (result.rowCount === 0) return res.status(400).json({ error: "Invalid credentials" });
-    const user = result.rows[0];
-    if (!await bcrypt.compare(password, user.password)) return res.status(400).json({ error: "Invalid credentials" });
-    const token = jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, { expiresIn: "1h" });
-    res.json({ token, user: { id: user.id, username: user.username } });
+app.post("/login", async (req, res, next) => {
+    try {
+        const { username, password } = req.body;
+        const result = await query("SELECT * FROM users WHERE username = $1", [username]);
+        if (result.rowCount === 0) return res.status(400).json({ error: "Invalid credentials" });
+        const user = result.rows[0];
+        if (!await bcrypt.compare(password, user.password)) return res.status(400).json({ error: "Invalid credentials" });
+        const token = jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, { expiresIn: "1h" });
+        res.json({ token, user: { id: user.id, username: user.username } });
+    } catch (err) {
+        next(err);
+    }
 });
 
 /**
@@ -110,12 +117,40 @@ app.get("/seats/:showId", async (req, res) => {
  * @swagger
  * /seats:
  *   get:
- *     summary: Legacy endpoint - returns all seats
+ *     summary: Returns all seats for all shows (Legacy/General list)
  *     tags: [Public]
+ *     responses:
+ *       200:
+ *         description: A list of seats
  */
 app.get("/seats", async (req, res) => {
     const result = await query("SELECT * FROM seats ORDER BY id ASC");
     res.json(result.rows);
+});
+
+/**
+ * @swagger
+ * /my-bookings:
+ *   get:
+ *     summary: Get booking history for the logged-in user
+ *     tags: [User]
+ *     security: [{ bearerAuth: [] }]
+ */
+app.get("/my-bookings", auth, async (req, res, next) => {
+    try {
+        const result = await query(`
+            SELECT b.*, m.title as movie_title, s.start_time, st.seat_number 
+            FROM bookings b
+            JOIN shows s ON b.show_id = s.id
+            JOIN movies m ON s.movie_id = m.id
+            JOIN seats st ON b.seat_id = st.id
+            WHERE b.user_id = $1
+            ORDER BY b.created_at DESC
+        `, [req.user.id]);
+        res.json(result.rows);
+    } catch (err) {
+        next(err);
+    }
 });
 
 /**
@@ -156,19 +191,21 @@ app.put("/:id/:name", auth, async (req, res) => {
 
         await conn.query("COMMIT");
         res.json({ 
-            message: "Booking confirmed", 
+            message: "Seat successfully booked!", 
             bookingId: bookingRes.rows[0].id,
-            seat: seat.seat_number,
+            seatNumber: seat.seat_number,
             price: seat.show_price,
-            user: userName
+            userName: userName
         });
     } catch (err) {
         await conn.query("ROLLBACK");
-        console.error(err);
-        res.status(500).json({ error: "Transaction failed" });
+        next(err);
     } finally {
         conn.release();
     }
 });
+
+// --- ERROR HANDLING ---
+app.use(errorHandler);
 
 app.listen(port, () => console.log(`Server starting on port: ${port}`));

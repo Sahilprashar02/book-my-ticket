@@ -59,9 +59,11 @@ erDiagram
 ## 📋 Quick Start
 
 ### 1. Database Setup
-Ensure you have PostgreSQL running on your local machine (Port `5432`). Create the database:
+Ensure you have PostgreSQL running on your local machine (Port `5432`). Create the database and run the setup script:
+
 ```bash
 psql -U postgres -c "CREATE DATABASE book_my_ticket_db;"
+psql -U postgres -d book_my_ticket_db -f setup.sql
 ```
 
 ### 2. Configure Environment
