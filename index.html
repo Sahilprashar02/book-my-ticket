@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book My Ticket | Premium Cinema Experience</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #a855f7;
+            --bg: #0f172a;
+            --surface: rgba(30, 41, 59, 0.7);
+            --text: #f8fafc;
+            --accent: #22d3ee;
+            --occupied: #ef4444;
+            --selected: #10b981;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.9)), url('movie_theater_background_1776052905596.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        .glass-container {
+            background: var(--surface);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 2.5rem;
+            width: 90%;
+            max-width: 1000px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            margin: 2rem 0;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 3rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+
+        .auth-section {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 0.75rem;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, filter 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .toggle-auth {
+            text-align: center;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+            color: #94a3b8;
+            cursor: pointer;
+        }
+
+        .booking-section {
+            display: none;
+        }
+
+        /* Screen Mockup */
+        .screen {
+            height: 12px;
+            background: linear-gradient(to bottom, var(--accent), transparent);
+            width: 60%;
+            margin: 0 auto 3rem;
+            border-radius: 50%;
+            filter: blur(4px);
+            box-shadow: 0 10px 20px var(--accent);
+        }
+
+        .seats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .seat {
+            aspect-ratio: 1;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .seat:hover:not(.occupied) {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+
+        .seat.occupied {
+            background: var(--occupied);
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .seat.selected {
+            background: var(--selected);
+            box-shadow: 0 0 15px var(--selected);
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+
+        .header-nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logout-btn {
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 0.4rem 1rem;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+        }
+
+        #message {
+            text-align: center;
+            margin: 1rem 0;
+            padding: 0.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        .success { color: #10b981; }
+        .error { color: #ef4444; }
+
+    </style>
+</head>
+<body>
+
+    <div class="header-nav" id="topNav" style="display: none;">
+        <div style="font-weight: 800; font-size: 1.2rem;">CINEMA<span style="color: var(--accent);">PRO</span></div>
+        <div class="user-info">
+            <span id="userNameDisplay">John Doe</span>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="glass-container">
+        <h1>Book Your Seat</h1>
+
+        <!-- Auth Section -->
+        <div class="auth-section" id="authSection">
+            <div id="authTitle" style="text-align: center; margin-bottom: 2rem; font-weight: 600;">Login to start booking</div>
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="Enter username">
+            </div>
+            <div class="form-group" id="passGroup">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="••••••••">
+            </div>
+            <button class="btn" id="authBtn" onclick="handleAuth()">Login</button>
+            <div class="toggle-auth" onclick="toggleAuthMode()" id="authToggle">New here? Create an account</div>
+        </div>
+
+        <!-- Booking Section -->
+        <div class="booking-section" id="bookingSection">
+            <div class="screen"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-color" style="background: rgba(255,255,255,0.1)"></div> Available</div>
+                <div class="legend-item"><div class="legend-color" style="background: var(--occupied)"></div> Booked</div>
+                <div class="legend-item"><div class="legend-color" style="background: var(--selected)"></div> Selected</div>
+            </div>
+            <div class="seats-grid" id="seatsGrid">
+                <!-- Seats will be loaded here -->
+            </div>
+            <div id="selectedSeatInfo" style="text-align: center; margin-bottom: 1.5rem; font-weight: 600; display: none;">
+                Selected Seat: #<span id="selectedId"></span>
+            </div>
+            <button class="btn" id="bookBtn" onclick="bookCurrentSeat()" style="display: none;">Confirm Booking</button>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script>
+        let isLogin = true;
+        let token = localStorage.getItem('token');
+        let selectedSeatId = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (token) {
+                showBooking();
+            }
+        });
+
+        function toggleAuthMode() {
+            isLogin = !isLogin;
+            document.getElementById('authTitle').innerText = isLogin ? 'Login to start booking' : 'Register your account';
+            document.getElementById('authBtn').innerText = isLogin ? 'Login' : 'Register';
+            document.getElementById('authToggle').innerText = isLogin ? 'New here? Create an account' : 'Already have an account? Login';
+        }
+
+        async function handleAuth() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const endpoint = isLogin ? '/login' : '/register';
+
+            if (!username || !password) return showMsg("Please fill in all fields", true);
+
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+
+                if (res.ok) {
+                    if (isLogin) {
+                        localStorage.setItem('token', data.token);
+                        localStorage.setItem('username', data.user.username);
+                        token = data.token;
+                        showBooking();
+                    } else {
+                        showMsg("Registration successful! Please login.", false);
+                        toggleAuthMode();
+                    }
+                } else {
+                    showMsg(data.error || "Authentication failed", true);
+                }
+            } catch (err) {
+                showMsg("Server error", true);
+            }
+        }
+
+        function showBooking() {
+            document.getElementById('authSection').style.display = 'none';
+            document.getElementById('bookingSection').style.display = 'block';
+            document.getElementById('topNav').style.display = 'flex';
+            document.getElementById('userNameDisplay').innerText = localStorage.getItem('username');
+            loadSeats();
+        }
+
+        async function loadSeats() {
+            try {
+                const res = await fetch('/seats');
+                const seats = await res.json();
+                const grid = document.getElementById('seatsGrid');
+                grid.innerHTML = '';
+
+                seats.forEach(seat => {
+                    const el = document.createElement('div');
+                    el.className = `seat ${seat.isbooked ? 'occupied' : ''}`;
+                    el.innerText = seat.id;
+                    if (!seat.isbooked) {
+                        el.onclick = () => selectSeat(seat.id, el);
+                    } else {
+                        el.title = `Booked by ${seat.name || 'User ' + seat.user_id}`;
+                    }
+                    grid.appendChild(el);
+                });
+            } catch (err) {
+                showMsg("Failed to load seats", true);
+            }
+        }
+
+        function selectSeat(id, el) {
+            document.querySelectorAll('.seat').forEach(s => s.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedSeatId = id;
+            document.getElementById('selectedSeatInfo').style.display = 'block';
+            document.getElementById('selectedId').innerText = id;
+            document.getElementById('bookBtn').style.display = 'block';
+        }
+
+        async function bookCurrentSeat() {
+            if (!selectedSeatId) return;
+
+            try {
+                // Using the original PUT endpoint requirement: PUT /:id/:name
+                const username = localStorage.getItem('username');
+                const res = await fetch(`/${selectedSeatId}/${username}`, {
+                    method: 'PUT',
+                    headers: { 
+                        'Authorization': `Bearer ${token}` 
+                    }
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    showMsg("Seat booked successfully!", false);
+                    selectedSeatId = null;
+                    document.getElementById('selectedSeatInfo').style.display = 'none';
+                    document.getElementById('bookBtn').style.display = 'none';
+                    loadSeats();
+                } else {
+                    showMsg(data.error || "Booking failed", true);
+                }
+            } catch (err) {
+                showMsg("Booking failed", true);
+            }
+        }
+
+        function logout() {
+            localStorage.clear();
+            location.reload();
+        }
+
+        function showMsg(text, isError) {
+            const msg = document.getElementById('message');
+            msg.innerText = text;
+            msg.className = isError ? 'error' : 'success';
+            setTimeout(() => msg.innerText = '', 3000);
+        }
+    </script>
+</body>
+</html>
